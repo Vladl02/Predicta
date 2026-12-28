@@ -20,6 +20,8 @@ var (
 // Erori din store de care are nevoie și api.
 // Sunt aceleași valori, ca api să importe doar service.
 var (
+	ErrNotFound      = store.ErrNotFound
 	ErrUsernameTaken = store.ErrUsernameTaken
 	ErrEmailTaken    = store.ErrEmailTaken
+	ErrForbidden     = errors.New("acces interzis")
 )

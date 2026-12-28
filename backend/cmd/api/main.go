@@ -58,7 +58,7 @@ func runApp() error {
 
 	srv := &http.Server{
 		Addr:              "localhost:8080",
-		Handler:           h.Router(), // Gin
+		Handler:           http.NewCrossOriginProtection().Handler(h.Router()), // Gin
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      15 * time.Second,

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import FormField from '../components/FormField'
 import AuthLayout from '../components/layout/AuthLayout'
@@ -8,15 +9,23 @@ import { passwordRules, validateRegister } from '../utils/validation'
 const initial = { name: '', username: '', email: '', password: '', confirm: '', terms: false }
 
 export default function RegisterPage() {
-  const { login } = useAuth()
+  const { register } = useAuth()
   const navigate = useNavigate()
   const { values, errors, handleChange, handleSubmit } = useForm(initial, validateRegister)
+  const [serverError, setServerError] = useState('')
+  const [sending, setSending] = useState(false)
   const strength = passwordRules.filter((r) => r.test(values.password)).length
 
-  // Later: POST /api/auth/register (the API also checks that username/email are unique).
-  const onValid = (v) => {
-    login(v.username)
-    navigate('/')
+  const onValid = async (v) => {
+    setServerError('')
+    setSending(true)
+    try {
+      await register(v)
+      navigate('/')
+    } catch (err) {
+      setServerError(err.message)
+      setSending(false)
+    }
   }
 
   return (
@@ -56,7 +65,8 @@ export default function RegisterPage() {
           <input type="checkbox" name="terms" checked={values.terms} onChange={handleChange} />
           <span>Accept regulamentul și înțeleg că punctele sunt virtuale, fără valoare reală.</span>
         </label>
-        <button className="btn btn-dark btn-lg">Creează cont</button>
+        {serverError && <p className="field-error" role="alert">{serverError}</p>}
+        <button className="btn btn-dark btn-lg" disabled={sending}>Creează cont</button>
       </form>
       <p className="center muted">
         Ai deja cont? <Link to="/autentificare" className="link">Autentifică-te</Link>

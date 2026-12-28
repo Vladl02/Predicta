@@ -25,7 +25,7 @@ function questionErrors(v) {
 
 export function validateLogin(v) {
   const e = {}
-  if (!v.identifier.trim()) e.identifier = 'Introdu emailul sau numele de utilizator.'
+  if (!EMAIL_RE.test(v.email)) e.email = 'Introdu o adresă de email validă.'
   if (!v.password) e.password = 'Introdu parola.'
   return e
 }

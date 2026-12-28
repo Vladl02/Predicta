@@ -57,3 +57,28 @@ func (r *Users) GetByEmail(ctx context.Context, email string) (models.User, erro
 	}
 	return user, nil
 }
+
+func (r *Users) GetByID(ctx context.Context, id int64) (models.User, error) {
+	var user models.User
+
+	if err := r.db.WithContext(ctx).Where("id = ? AND deleted_at IS NULL", id).First(&user).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return models.User{}, ErrNotFound
+		}
+		return models.User{}, err
+	}
+	return user, nil
+}
+
+func (r *Users) UpdateRole(ctx context.Context, id int64, role string) error {
+	result := r.db.WithContext(ctx).Model(&models.User{}).
+		Where("id = ? AND deleted_at IS NULL", id).
+		Updates(map[string]any{"role": role, "updated_at": models.NowUTC()})
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected == 0 {
+		return ErrNotFound
+	}
+	return nil
+}

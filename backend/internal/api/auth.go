@@ -4,9 +4,10 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"predicta-backend/internal/service"
 	"time"
 
-	"predicta-backend/internal/service"
+	gorilla "github.com/gorilla/sessions"
 
 	"github.com/gin-contrib/sessions"
 	"github.com/gin-gonic/gin"
@@ -113,9 +114,32 @@ func (h *handler) logout(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
+func (h *handler) me(c *gin.Context) {
+	user, err := h.auth.GetUser(c.Request.Context(), c.GetInt64("userID"))
+	if errors.Is(err, service.ErrNotFound) {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "autentificare necesară"})
+		return
+	}
+	if err != nil {
+		log.Printf("me: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "eroare internă"})
+		return
+	}
+	c.JSON(http.StatusOK, user)
+}
+
 func (h *handler) startSession(c *gin.Context, userID int64) error {
 	session := sessions.Default(c)
 	session.Clear()
+
+	session.(interface{ Session() *gorilla.Session }).Session().ID = "" // ID nou la fiecare login
+	session.Options(sessions.Options{
+		Path:     "/",
+		MaxAge:   int(sessionDuration.Seconds()),
+		HttpOnly: true,
+		Secure:   h.secureCookies,
+		SameSite: http.SameSiteLaxMode,
+	})
 	session.Set("user_id", userID)
 	session.Set("expires_at", time.Now().Add(sessionDuration).Unix())
 	return session.Save()

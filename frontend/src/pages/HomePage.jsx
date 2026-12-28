@@ -1,13 +1,11 @@
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import MarketCard from '../components/MarketCard'
 import PriceChart from '../components/PriceChart'
 import { categories, getPriceHistory, markets } from '../data/markets'
 import { formatDate, formatNumber, recentDateLabels } from '../utils/format'
 
 const openMarkets = markets.filter((m) => m.status === 'open')
-const featured = openMarkets[0]
 const trending = [...openMarkets].sort((a, b) => b.volume24h - a.volume24h).slice(0, 5)
-const popular = [...openMarkets].sort((a, b) => b.volume - a.volume).slice(0, 6)
 const categoryStats = categories.map((name) => ({
   name,
   count: openMarkets.filter((m) => m.category === name).length,
@@ -20,35 +18,50 @@ const steps = [
 ]
 
 export default function HomePage() {
+  const [params] = useSearchParams()
+  const category = params.get('categorie')
+
+  const visible = category ? openMarkets.filter((m) => m.category === category) : openMarkets
+  const featured = visible[0]
+  const popular = [...visible].sort((a, b) => b.volume - a.volume).slice(0, 6)
+
   return (
     <>
       <nav className="container category-tabs">
-        <Link to="/piete" className="active">Toate</Link>
-        {categories.map((c) => (
-          <Link key={c} to={`/piete?categorie=${encodeURIComponent(c)}`}>{c}</Link>
+        <Link to="/" className={category ? '' : 'active'}>Toate</Link>
+        {categoryStats.map((c) => (
+          <Link key={c.name} to={`/?categorie=${encodeURIComponent(c.name)}`} className={c.name === category ? 'active' : ''}>
+            {c.name} <small>{c.count}</small>
+          </Link>
         ))}
       </nav>
 
       <main className="container page stack-xl">
         <section className="hero">
-          <article className="card hero-card">
-            <div className="meta-row">
-              <span className="pill pill-green">{featured.category}</span>
-              <span>Se decide pe {formatDate(featured.decidesAt)}</span>
-              <span>·</span>
-              <span>{formatNumber(featured.volume)} pct volum</span>
-            </div>
-            <Link to={`/piete/${featured.id}`} className="hero-title">{featured.question}</Link>
-            <div className="legend">
-              <span className="legend-dot" /> DA <strong className="text-yes">{featured.yes}%</strong>
-              <small className="text-yes">▲ {featured.change}</small>
-            </div>
-            <PriceChart data={getPriceHistory(featured)} labels={recentDateLabels()} height={240} />
-            <div className="row">
-              <Link to={`/piete/${featured.id}`} className="btn btn-yes btn-lg grow">Cumpără DA · {featured.yes} pct</Link>
-              <Link to={`/piete/${featured.id}`} className="btn btn-no btn-lg grow">Cumpără NU · {100 - featured.yes} pct</Link>
-            </div>
-          </article>
+          {featured ? (
+            <article className="card hero-card">
+              <div className="meta-row">
+                <span className="pill pill-green">{featured.category}</span>
+                <span>Se decide pe {formatDate(featured.decidesAt)}</span>
+                <span>·</span>
+                <span>{formatNumber(featured.volume)} pct volum</span>
+              </div>
+              <Link to={`/piete/${featured.id}`} className="hero-title">{featured.question}</Link>
+              <div className="legend">
+                <span className="legend-dot" /> DA <strong className="text-yes">{featured.yes}%</strong>
+                <small className={featured.change >= 0 ? 'text-yes' : 'text-no'}>
+                  {featured.change >= 0 ? '▲' : '▼'} {Math.abs(featured.change)}
+                </small>
+              </div>
+              <PriceChart data={getPriceHistory(featured)} labels={recentDateLabels()} height={240} />
+              <div className="row">
+                <Link to={`/piete/${featured.id}`} className="btn btn-yes btn-lg grow">Cumpără DA · {featured.yes} pct</Link>
+                <Link to={`/piete/${featured.id}`} className="btn btn-no btn-lg grow">Cumpără NU · {100 - featured.yes} pct</Link>
+              </div>
+            </article>
+          ) : (
+            <p className="empty">Nicio întrebare activă în această categorie.</p>
+          )}
 
           <aside className="card trending">
             <h2>Trending</h2>
@@ -64,23 +77,8 @@ export default function HomePage() {
 
         <section className="stack">
           <div className="section-head">
-            <h2>Categorii principale</h2>
-            <Link to="/piete" className="link">Toate piețele →</Link>
-          </div>
-          <div className="grid grid-categories">
-            {categoryStats.map((c) => (
-              <Link key={c.name} to={`/piete?categorie=${encodeURIComponent(c.name)}`} className="card category-card">
-                <strong>{c.name}</strong>
-                <span className="muted">{c.count} întrebări active</span>
-              </Link>
-            ))}
-          </div>
-        </section>
-
-        <section className="stack">
-          <div className="section-head">
             <h2>Cele mai populare</h2>
-            <Link to="/piete" className="link">Vezi tot →</Link>
+            <Link to={category ? `/piete?categorie=${encodeURIComponent(category)}` : '/piete'} className="link">Vezi tot →</Link>
           </div>
           <div className="grid grid-cards">
             {popular.map((m) => <MarketCard key={m.id} market={m} />)}

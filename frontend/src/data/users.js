@@ -27,10 +27,6 @@ export const users = [
   { id: 21, name: 'bot_xyz77', username: 'bot_xyz77', email: 'x77@mail-temp.net', role: 'member', status: 'suspended', visibility: 'public', points: 1000, profit: 0, correct: 0, total: 0, joinedAt: '2026-12-02' },
 ]
 
-// The logged-in member used by the mock login (see AuthContext).
-export const demoMember = users.find((u) => u.username === 'andrei.p')
-export const demoAdmin = users.find((u) => u.role === 'admin')
-
 export const getUser = (username) => users.find((u) => u.username === username)
 
 export const leaderboard = users

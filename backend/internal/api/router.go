@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"predicta-backend/internal/models"
 	"time"
 
 	"github.com/gin-contrib/sessions"
@@ -33,7 +34,11 @@ func (h *handler) Router() *gin.Engine {
 	api.GET("/categories", h.listCategories)
 
 	member := api.Group("", h.requireLogin)
+	member.GET("/me", h.me)
 	member.POST("/auth/logout", h.logout)
+
+	admin := member.Group("/admin", h.requireRole(models.RoleAdmin))
+	admin.POST("/users/:id/make-admin", h.makeAdmin)
 
 	return r
 }

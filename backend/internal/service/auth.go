@@ -97,6 +97,23 @@ func (s *Auth) Login(ctx context.Context, input LoginInput) (models.User, error)
 	return user, nil
 }
 
+func (s *Auth) GetUser(ctx context.Context, id int64) (models.User, error) {
+	user, err := s.users.GetByID(ctx, id)
+	if err != nil {
+		return models.User{}, fmt.Errorf("citire utilizator: %w", err)
+	}
+	return user, nil
+}
+
+// MakeAdmin dă rolul de admin unui utilizator. Intenționat nu există operația inversă:
+// un admin se elimină doar prin SQL, ca un admin să nu îi poată scoate pe ceilalți.
+func (s *Auth) MakeAdmin(ctx context.Context, id int64) error {
+	if err := s.users.UpdateRole(ctx, id, models.RoleAdmin); err != nil {
+		return fmt.Errorf("numire admin: %w", err)
+	}
+	return nil
+}
+
 func validatePassword(p string) error {
 	if len(p) > 72 {
 		return ErrWeakPassword

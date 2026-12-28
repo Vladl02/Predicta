@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import FormField from '../components/FormField'
 import AuthLayout from '../components/layout/AuthLayout'
@@ -9,12 +10,20 @@ export default function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const { values, errors, handleChange, handleSubmit } = useForm({ identifier: '', password: '', remember: true }, validateLogin)
+  const { values, errors, handleChange, handleSubmit } = useForm({ email: '', password: '', remember: true }, validateLogin)
+  const [serverError, setServerError] = useState('')
+  const [sending, setSending] = useState(false)
 
-  // Later: POST /api/auth/login, keep the returned JWT.
-  const onValid = (v) => {
-    login(v.identifier)
-    navigate(location.state?.from ?? '/')
+  const onValid = async (v) => {
+    setServerError('')
+    setSending(true)
+    try {
+      await login(v.email, v.password)
+      navigate(location.state?.from ?? '/')
+    } catch (err) {
+      setServerError(err.message)
+      setSending(false)
+    }
   }
 
   return (
@@ -27,8 +36,8 @@ export default function LoginPage() {
         <p className="muted">Intră în cont ca să tranzacționezi și să propui întrebări.</p>
       </div>
       <form className="stack" onSubmit={handleSubmit(onValid)} noValidate>
-        <FormField label="Email sau nume de utilizator" error={errors.identifier} required>
-          <input className="input" name="identifier" value={values.identifier} onChange={handleChange} autoComplete="username" />
+        <FormField label="Email" error={errors.email} required>
+          <input className="input" type="email" name="email" value={values.email} onChange={handleChange} autoComplete="email" />
         </FormField>
         <FormField label="Parolă" error={errors.password} required>
           <input className="input" type="password" name="password" value={values.password} onChange={handleChange} autoComplete="current-password" />
@@ -37,7 +46,8 @@ export default function LoginPage() {
           <input type="checkbox" name="remember" checked={values.remember} onChange={handleChange} />
           Ține-mă minte
         </label>
-        <button className="btn btn-dark btn-lg">Intră în cont</button>
+        {serverError && <p className="field-error" role="alert">{serverError}</p>}
+        <button className="btn btn-dark btn-lg" disabled={sending}>Intră în cont</button>
       </form>
       <p className="center muted">
         Nu ai cont? <Link to="/inregistrare" className="link">Creează unul gratuit</Link>
