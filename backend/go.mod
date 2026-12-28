@@ -6,6 +6,7 @@ require (
 	github.com/gin-contrib/sessions v1.1.6
 	github.com/gin-gonic/gin v1.13.0
 	github.com/glebarez/sqlite v1.11.0
+	github.com/joho/godotenv v1.5.1
 	golang.org/x/crypto v0.60.0
 	gorm.io/gorm v1.31.2
 )

@@ -12,7 +12,60 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func (h *handler) Login(c *gin.Context) {
+func (h *handler) register(c *gin.Context) {
+	var body struct {
+		Name     string `json:"name" binding:"required"`
+		Username string `json:"username" binding:"required"`
+		Email    string `json:"email" binding:"required"`
+		Password string `json:"password" binding:"required"`
+		Confirm  string `json:"confirm" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "date invalide"})
+		return
+	}
+	user, err := h.auth.Register(c.Request.Context(),
+		service.RegisterInput{
+			Name:            body.Name,
+			Username:        body.Username,
+			Email:           body.Email,
+			Password:        body.Password,
+			ConfirmPassword: body.Confirm,
+		},
+	)
+
+	switch {
+	case err == nil:
+		// continue below
+	case errors.Is(err, service.ErrUsernameTaken):
+		c.JSON(http.StatusConflict, gin.H{"error": "Username-ul a fost deja luat"})
+		return
+	case errors.Is(err, service.ErrEmailTaken):
+		c.JSON(http.StatusConflict, gin.H{"error": "Emailul este deja folosit"})
+		return
+	case errors.Is(err, service.ErrInvalidName),
+		errors.Is(err, service.ErrInvalidEmail),
+		errors.Is(err, service.ErrInvalidUsername),
+		errors.Is(err, service.ErrWeakPassword),
+		errors.Is(err, service.ErrWrongConfirmPassword):
+		c.JSON(http.StatusBadRequest, gin.H{"error": "date invalide"})
+		return
+	default:
+		log.Printf("register: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "eroare la inregistrare"})
+		return
+	}
+
+	if err := h.startSession(c, user.ID); err != nil {
+		log.Printf("salvare sesiune: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "cont creat, dar autentificarea a esuat"})
+		return
+	}
+
+	c.JSON(http.StatusCreated, user)
+}
+
+func (h *handler) login(c *gin.Context) {
 	var body struct {
 		Email    string `json:"email" binding:"required"`
 		Password string `json:"password" binding:"required"`
@@ -40,21 +93,15 @@ func (h *handler) Login(c *gin.Context) {
 		return
 	}
 
-	session := sessions.Default(c)
-	session.Clear()
-	session.Set("user_id", user.ID)
-	session.Set("expires_at",
-		time.Now().Add(sessionDuration).Unix())
-
-	if err := session.Save(); err != nil {
+	if err := h.startSession(c, user.ID); err != nil {
 		log.Printf("Salvare sesiune: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "erroare internă"})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"status": "authenticated"})
+	c.JSON(http.StatusOK, gin.H{"status": "loged in"})
 }
 
-func (h *handler) Logout(c *gin.Context) {
+func (h *handler) logout(c *gin.Context) {
 	session := sessions.Default(c)
 	session.Clear()
 	session.Options(sessions.Options{Path: "/", MaxAge: -1})
@@ -64,4 +111,12 @@ func (h *handler) Logout(c *gin.Context) {
 		return
 	}
 	c.Status(http.StatusNoContent)
+}
+
+func (h *handler) startSession(c *gin.Context, userID int64) error {
+	session := sessions.Default(c)
+	session.Clear()
+	session.Set("user_id", userID)
+	session.Set("expires_at", time.Now().Add(sessionDuration).Unix())
+	return session.Save()
 }

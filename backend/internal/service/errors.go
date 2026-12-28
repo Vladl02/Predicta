@@ -1,10 +1,13 @@
 package service
 
-import "errors"
+import (
+	"errors"
 
+	"predicta-backend/internal/store"
+)
+
+// Erori descoperite de regulile aplicației.
 var (
-	ErrNotFound             = errors.New("User-ul nu exista")
-	ErrUsernameTaken        = errors.New("Username-ul a fost deja luat")
 	ErrWrongPassword        = errors.New("Parola e greșită")
 	ErrWrongConfirmPassword = errors.New("Parola de confirmare e greșită")
 	ErrWeakPassword         = errors.New("Parola nu respectă regulile de formatare necesare")
@@ -12,5 +15,11 @@ var (
 	ErrInvalidUsername      = errors.New("Username-ul nu respecta formatarea")
 	ErrInvalidCredentials   = errors.New("Credențiale invalide")
 	ErrInvalidEmail         = errors.New("Emailul nu este valid")
-	ErrEmailTaken           = errors.New("Emailul este deja folosit")
+)
+
+// Erori din store de care are nevoie și api.
+// Sunt aceleași valori, ca api să importe doar service.
+var (
+	ErrUsernameTaken = store.ErrUsernameTaken
+	ErrEmailTaken    = store.ErrEmailTaken
 )

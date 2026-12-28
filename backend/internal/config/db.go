@@ -9,7 +9,7 @@ import (
 )
 
 func ConnectDB(dbPath string) *gorm.DB {
-	db, err := gorm.Open(sqlite.Open(dbPath), &gorm.Config{})
+	db, err := gorm.Open(sqlite.Open(dbPath), &gorm.Config{TranslateError: true})
 
 	if err != nil {
 		log.Fatalf("eroare conectare SQLite: %v", err)

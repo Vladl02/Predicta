@@ -2,16 +2,22 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/mail"
 	"predicta-backend/internal/models"
+	"predicta-backend/internal/store"
 	"strings"
 
 	"golang.org/x/crypto/bcrypt"
 )
 
 type Auth struct {
-	users UserStore
+	users *store.Users
+}
+
+func NewAuth(users *store.Users) *Auth {
+	return &Auth{users: users}
 }
 
 type RegisterInput struct {
@@ -57,24 +63,38 @@ func (s *Auth) Register(ctx context.Context, input RegisterInput) (models.User, 
 		return models.User{}, fmt.Errorf("generate hash parolă: %w", err)
 	}
 
-	// salvez string in coloana password_has din baza de date
+	user, err := s.users.Create(ctx, models.User{
+		Name:         input.Name,
+		Username:     input.Username,
+		Email:        input.Email,
+		PasswordHash: string(hash),
+	})
 
-	_ = hash
+	if err != nil {
+		return models.User{}, fmt.Errorf("creare utilizator: %w", err)
+	}
 
-	return models.User{}, nil
+	return user, nil
 }
 
-func (s *Auth) login(ctx context.Context, input LoginInput) (models.User, error) {
+func (s *Auth) Login(ctx context.Context, input LoginInput) (models.User, error) {
 	input.Email = strings.ToLower(strings.TrimSpace(input.Email))
 
 	// service get user and stored hash () by email
+	user, err := s.users.GetByEmail(ctx, input.Email)
+	if errors.Is(err, store.ErrNotFound) {
+		return models.User{}, ErrInvalidCredentials
+	}
+	if err != nil {
+		return models.User{}, fmt.Errorf("citire utilizator: %w", err)
+	}
 
-	err := bcrypt.CompareHashAndPassword([]byte(storedHash), []byte(input.Password))
+	err = bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(input.Password))
 	if err != nil {
 		return models.User{}, ErrInvalidCredentials
 	}
 
-	models.User{}, nil
+	return user, nil
 }
 
 func validatePassword(p string) error {

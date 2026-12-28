@@ -26,11 +26,14 @@ func (h *handler) Router() *gin.Engine {
 
 	r.Use(sessions.Sessions("predicta_session", store))
 
+	r.GET("/health", h.health)
 	api := r.Group("/api")
-	api.POST("/auth/login", h.Login)
+	api.POST("/auth/login", h.login)
+	api.POST("/auth/register", h.register)
+	api.GET("/categories", h.listCategories)
 
 	member := api.Group("", h.requireLogin)
-	member.POST("/auth/logout", h.Logout)
+	member.POST("/auth/logout", h.logout)
 
 	return r
 }
